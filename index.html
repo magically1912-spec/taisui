@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>太岁自查小工具 · 原局×大运×流年</title>
+  <script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.7.8/lunar.js"
+          onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/lunar-javascript/1.7.8/lunar.min.js'"></script>
+  <style>
+    :root {
+      --bg: #f6f2ea;
+      --card: #fffdf9;
+      --ink: #2c2420;
+      --muted: #786c64;
+      --border: #e5dccb;
+      --red: #a83228;
+      --red-soft: #fdf0ee;
+      --gold: #b4822a;
+      --gold-soft: #fbf6ea;
+      --green: #2d6a4f;
+      --green-soft: #eef7f2;
+      --blue: #2b5b84;
+      --blue-soft: #eef4fa;
+      --shadow: 0 6px 24px rgba(44, 36, 32, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 60px;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+    }
+
+    .container { max-width: 960px; margin: 0 auto; }
+
+    header { text-align: center; margin-bottom: 24px; }
+    header h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: 2px; color: var(--red); }
+    header p { margin: 0; font-size: 14px; color: var(--muted); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus { border-color: var(--gold); }
+
+    .inline-check {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--ink);
+      margin-top: 8px;
+      cursor: pointer;
+      font-weight: normal;
+    }
+    .inline-check input { width: auto; margin: 0; }
+
+    .favorable-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .wx-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+      background: #fff;
+      transition: all 0.15s;
+    }
+    .wx-chip input { display: none; }
+    .wx-chip.active {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: #7a5412;
+      font-weight: 700;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+      align-items: center;
+    }
+    .btn {
+      padding: 10px 22px;
+      border-radius: 8px;
+      border: none;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--red); color: #fff; }
+    .btn-secondary { background: #efe9dc; color: var(--ink); font-size: 13px; padding: 8px 14px; }
+    .btn:hover { opacity: 0.92; }
+
+    .manual-box {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+    }
+    .manual-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px;
+    }
+
+    .chart-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+      text-align: center;
+    }
+    @media (max-width: 680px) {
+      .chart-row { grid-template-columns: repeat(3, 1fr); }
+    }
+    .pillar-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 6px;
+      background: #fff;
+    }
+    .pillar-box.highlight-ln { border-color: var(--red); background: var(--red-soft); }
+    .pillar-box.highlight-dy { border-color: var(--gold); background: var(--gold-soft); }
+    .pillar-box.highlight-day { border-color: var(--blue); background: var(--blue-soft); }
+    .pillar-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .pillar-gz { font-size: 22px; font-weight: 800; letter-spacing: 2px; line-height: 1.3; }
+    .pillar-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+    .wx-木 { color: #2b7a3d; }
+    .wx-火 { color: #c0392b; }
+    .wx-土 { color: #8c6239; }
+    .wx-金 { color: #b4822a; }
+    .wx-水 { color: #2468a2; }
+
+    .summary-banner {
+      padding: 14px 16px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      border-left: 5px solid var(--gold);
+      background: var(--gold-soft);
+    }
+    .summary-banner.level-high { border-left-color: var(--red); background: var(--red-soft); }
+    .summary-banner.level-calm { border-left-color: var(--green); background: var(--green-soft); }
+    .summary-title { font-size: 17px; font-weight: 800; margin-bottom: 4px; }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-right: 6px;
+      margin-bottom: 3px;
+    }
+    .tag-warn { background: #fbe3e0; color: var(--red); }
+    .tag-mid { background: #f8ecd5; color: #8a5e10; }
+    .tag-good { background: #dcf0e5; color: var(--green); }
+    .tag-info { background: #e3edf7; color: var(--blue); }
+
+    .report-list { list-style: none; padding: 0; margin: 0; }
+    .report-list li {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      background: #fff;
+      font-size: 14px;
+    }
+    .report-section-h {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 18px 0 8px;
+      padding-left: 8px;
+      border-left: 3px solid var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .notice { font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .error-msg { color: var(--red); font-size: 13px; margin-top: 8px; font-weight: 600; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>太岁自查小工具</h1>
+    <p>结合 生肖（年支） × 八字原局四柱 × 大运犯太岁 × 三方联动 × 五行喜忌</p>
+  </header>
+
+  <!-- 输入区 -->
+  <section class="card">
+    <div class="card-title">
+      <span>1. 信息输入</span>
+      <span id="libStatus" style="font-size:12px; font-weight:normal; color:var(--muted);"></span>
+    </div>
+
+    <div class="grid">
+      <div>
+        <label>公历出生日期</label>
+        <input type="date" id="birthDate" value="1994-06-15" />
+      </div>
+      <div>
+        <label>出生时间（24小时制）</label>
+        <input type="time" id="birthTime" value="10:30" />
+        <label class="inline-check">
+          <input type="checkbox" id="unknownHour" /> 不知道具体出生时辰（按三柱测算）
+        </label>
+      </div>
+      <div>
+        <label>性别（决定大运顺逆）</label>
+        <select id="gender">
+          <option value="1">男（乾造）</option>
+          <option value="0">女（坤造）</option>
+        </select>
+      </div>
+      <div>
+        <label>要查询的流年（太岁年份）</label>
+        <input type="number" id="targetYear" value="2026" min="1900" max="2100" />
+        <div style="margin-top:6px; display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary" style="padding:3px 8px;font-size:12px;" onclick="setYear(2026)">2026 丙午</button>
+          <button type="button" class="btn btn-secondary" style="padding:3px 8px;font-size:12px;" onclick="setYear(2027)">2027 丁未</button>
+          <button type="button" class="btn btn-secondary" style="padding:3px 8px;font-size:12px;" onclick="setYear(2028)">2028 戊申</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top: 14px;">
+      <label>八字喜用神（可选，用于判断“犯太岁”最终偏向吉还是凶）</label>
+      <div class="favorable-group" id="favorableGroup">
+        <label class="wx-chip"><input type="checkbox" value="木" /> 木</label>
+        <label class="wx-chip"><input type="checkbox" value="火" /> 火</label>
+        <label class="wx-chip"><input type="checkbox" value="土" /> 土</label>
+        <label class="wx-chip"><input type="checkbox" value="金" /> 金</label>
+        <label class="wx-chip"><input type="checkbox" value="水" /> 水</label>
+      </div>
+      <div class="notice">提示：若不知道喜用神可不选，系统仍会完整分析原局与大运的刑冲合害破结构。</div>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" onclick="runAutoAnalyze()">开始排盘并自查太岁</button>
+      <button type="button" class="btn btn-secondary" onclick="toggleManual()">展开/收起 手动微调原局与大运</button>
+    </div>
+
+    <div id="errorBox" class="error-msg"></div>
+
+    <!-- 手动微调 / 专业模式 -->
+    <div id="manualPanel" class="manual-box" style="display:none;">
+      <div style="font-size:13px; color:var(--muted); margin-bottom:10px;">
+        可直接修改下方干支（如“丙午”），点击“按手动干支重新分析”即可（离线时也可直接使用本区）。
+      </div>
+      <div class="manual-grid">
+        <div>
+          <label>年柱（原局）</label>
+          <input type="text" id="mYear" maxlength="2" placeholder="如 甲戌" />
+        </div>
+        <div>
+          <label>月柱（原局）</label>
+          <input type="text" id="mMonth" maxlength="2" placeholder="如 庚午" />
+        </div>
+        <div>
+          <label>日柱（原局）</label>
+          <input type="text" id="mDay" maxlength="2" placeholder="如 戊寅" />
+        </div>
+        <div>
+          <label>时柱（留空=未知）</label>
+          <input type="text" id="mHour" maxlength="2" placeholder="如 丁巳" />
+        </div>
+        <div>
+          <label>当前大运</label>
+          <input type="text" id="mDaYun" maxlength="2" placeholder="如 癸酉" />
+        </div>
+        <div>
+          <label>流年太岁</label>
+          <input type="text" id="mLiuNian" maxlength="2" placeholder="如 丙午" />
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary" onclick="runManualAnalyze()">按手动干支重新分析</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 结果展示区 -->
+  <div id="resultArea" style="display:none;">
+    <section class="card">
+      <div class="card-title">
+        <span>2. 命盘与岁运结构</span>
+        <span id="yunMeta" style="font-size:12px; font-weight:normal; color:var(--muted);"></span>
+      </div>
+      <div class="chart-row" id="chartRow"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">
+        <span>3. 太岁自查诊断报告</span>
+        <span id="reportYearBadge" class="tag tag-info"></span>
+      </div>
+      <div id="reportBody"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+// ================= 基础命理常量与规则引擎 =================
+const GAN = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+const ZHI = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+const SHENGXIAO = {
+  '子':'鼠','丑':'牛','寅':'虎','卯':'兔','辰':'龙','巳':'蛇',
+  '午':'马','未':'羊','申':'猴','酉':'鸡','戌':'狗','亥':'猪'
+};
+const GAN_WX = {
+  '甲':'木','乙':'木','丙':'火','丁':'火','戊':'土',
+  '己':'土','庚':'金','辛':'金','壬':'水','癸':'水'
+};
+const ZHI_WX = {
+  '子':'水','丑':'土','寅':'木','卯':'木','辰':'土','巳':'火',
+  '午':'火','未':'土','申':'金','酉':'金','戌':'土','亥':'水'
+};
+const ZHI_MAIN_GAN = {
+  '子':'癸','丑':'己','寅':'甲','卯':'乙','辰':'戊','巳':'丙',
+  '午':'丁','未':'己','申':'庚','酉':'辛','戌':'戊','亥':'壬'
+};
+
+const LIU_CHONG = [['子','午'],['丑','未'],['寅','申'],['卯','酉'],['辰','戌'],['巳','亥']];
+const LIU_HE = [['子','丑'],['寅','亥'],['卯','戌'],['辰','酉'],['巳','申'],['午','未']];
+const LIU_HAI = [['子','未'],['丑','午'],['寅','巳'],['卯','辰'],['申','亥'],['酉','戌']];
+const LIU_PO = [['子','酉'],['卯','午'],['辰','丑'],['未','戌'],['寅','亥'],['巳','申']];
+
+const SAN_HE = [
+  { zhis: ['申','子','辰'], wx: '水', name: '申子辰三合水局' },
+  { zhis: ['亥','卯','未'], wx: '木', name: '亥卯未三合木局' },
+  { zhis: ['寅','午','戌'], wx: '火', name: '寅午戌三合火局' },
+  { zhis: ['巳','酉','丑'], wx: '金', name: '巳酉丑三合金局' }
+];
+const SAN_HUI = [
+  { zhis: ['亥','子','丑'], wx: '水', name: '亥子丑三会北方水' },
+  { zhis: ['寅','卯','辰'], wx: '木', name: '寅卯辰三会东方木' },
+  { zhis: ['巳','午','未'], wx: '火', name: '巳午未三会南方火' },
+  { zhis: ['申','酉','戌'], wx: '金', name: '申酉戌三会西方金' }
+];
+const SAN_XING_GROUPS = [
+  { zhis: ['寅','巳','申'], name: '寅巳申无恩之刑' },
+  { zhis: ['丑','戌','未'], name: '丑戌未恃势之刑' }
+];
+
+function inPair(pairs, a, b) {
+  return pairs.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+}
+
+function isZhiXing(a, b) {
+  if (!a || !b) return false;
+  if (a === b && ['辰','午','酉','亥'].includes(a)) return '自刑';
+  if ((a === '子' && b === '卯') || (a === '卯' && b === '子')) return '无礼之刑';
+  if (['寅','巳','申'].includes(a) && ['寅','巳','申'].includes(b) && a !== b) return '无恩之刑';
+  if (['丑','戌','未'].includes(a) && ['丑','戌','未'].includes(b) && a !== b) return '恃势之刑';
+  return false;
+}
+
+function isGanHe(g1, g2) {
+  const i1 = GAN.indexOf(g1), i2 = GAN.indexOf(g2);
+  return i1 >= 0 && i2 >= 0 && Math.abs(i1 - i2) === 5;
+}
+
+function isGanKe(g1, g2) {
+  const i1 = GAN.indexOf(g1), i2 = GAN.indexOf(g2);
+  if (i1 < 0 || i2 < 0) return false;
+  const e1 = Math.floor(i1 / 2), e2 = Math.floor(i2 / 2);
+  const diff = (e1 - e2 + 5) % 5;
+  return diff === 2 || diff === 3;
+}
+
+function getShiShen(dmGan, targetGan) {
+  const i1 = GAN.indexOf(dmGan), i2 = GAN.indexOf(targetGan);
+  if (i1 < 0 || i2 < 0) return '';
+  const e1 = Math.floor(i1 / 2), p1 = i1 % 2;
+  const e2 = Math.floor(i2 / 2), p2 = i2 % 2;
+  const samePol = (p1 === p2);
+  const diff = (e2 - e1 + 5) % 5;
+  const map = [
+    samePol ? '比肩' : '劫财',
+    samePol ? '食神' : '伤官',
+    samePol ? '偏财' : '正财',
+    samePol ? '七杀' : '正官',
+    samePol ? '偏印' : '正印'
+  ];
+  return map[diff];
+}
+
+function getYearGanZhiFallback(year) {
+  const g = GAN[((year - 4) % 10 + 10) % 10];
+  const z = ZHI[((year - 4) % 12 + 12) % 12];
+  return g + z;
+}
+
+function isValidGanZhi(gz) {
+  return gz && gz.length === 2 && GAN.includes(gz[0]) && ZHI.includes(gz[1]);
+}
+
+// ================= UI 交互初始化 =================
+document.querySelectorAll('.wx-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    const cb = chip.querySelector('input');
+    setTimeout(() => {
+      chip.classList.toggle('active', cb.checked);
+    }, 0);
+  });
+});
+
+document.getElementById('unknownHour').addEventListener('change', (e) => {
+  document.getElementById('birthTime').disabled = e.target.checked;
+});
+
+window.addEventListener('load', () => {
+  const statusEl = document.getElementById('libStatus');
+  if (typeof Solar !== 'undefined') {
+    statusEl.textContent = '历法引擎已就绪（精确到节气交接）';
+    statusEl.style.color = 'var(--green)';
+  } else {
+    statusEl.textContent = '离线模式：请展开“手动微调”输入八字与大运';
+    statusEl.style.color = 'var(--red)';
+    document.getElementById('manualPanel').style.display = 'block';
+  }
+});
+
+function setYear(y) { document.getElementById('targetYear').value = y; }
+function toggleManual() {
+  const el = document.getElementById('manualPanel');
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+function getSelectedFavorables() {
+  return Array.from(document.querySelectorAll('#favorableGroup input:checked')).map(el => el.value);
+}
+
+// ================= 核心排盘与调用 =================
+function runAutoAnalyze() {
+  const errEl = document.getElementById('errorBox');
+  errEl.textContent = '';
+
+  if (typeof Solar === 'undefined') {
+    errEl.textContent = '当前网络未能加载历法库，请直接在下方“手动微调”中输入四柱和大运干支进行分析。';
+    document.getElementById('manualPanel').style.display = 'block';
+    return;
+  }
+
+  const dateStr = document.getElementById('birthDate').value;
+  const timeStr = document.getElementById('birthTime').value || '12:00';
+  const unknownHour = document.getElementById('unknownHour').checked;
+  const gender = parseInt(document.getElementById('gender').value, 10);
+  const targetYear = parseInt(document.getElementById('targetYear').value, 10);
+
+  if (!dateStr || isNaN(targetYear)) {
+    errEl.textContent = '请填写完整的出生日期和查询流年。';
+    return;
+  }
+
+  try {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const [hh, mm] = unknownHour ? [12, 0] : timeStr.split(':').map(Number);
+
+    const solar = Solar.fromYmdHms(y, m, d, hh, mm, 0);
+    const lunar = solar.getLunar();
+    const bazi = lunar.getEightChar();
+
+    const pYear = bazi.getYear();
+    const pMonth = bazi.getMonth();
+    const pDay = bazi.getDay();
+    const pHour = unknownHour ? '' : bazi.getTime();
+
+    const yun = bazi.getYun(gender);
+    const daYunList = yun.getDaYun();
+    let activeDaYun = '';
+    let yunDesc = '';
+
+    let matchedDy = null;
+    for (let i = 0; i < daYunList.length; i++) {
+      const dy = daYunList[i];
+      if (targetYear >= dy.getStartYear() && targetYear <= dy.getEndYear()) {
+        matchedDy = dy;
+        break;
+      }
+    }
+
+    if (matchedDy && matchedDy.getGanZhi()) {
+      activeDaYun = matchedDy.getGanZhi();
+      yunDesc = `大运 ${activeDaYun}（${matchedDy.getStartYear()}-${matchedDy.getEndYear()}年，${matchedDy.getStartAge()}-${matchedDy.getEndAge()}岁）`;
+    } else if (daYunList.length > 1 && targetYear < daYunList[1].getStartYear()) {
+      activeDaYun = '';
+      yunDesc = `尚未起运（${daYunList[1].getStartYear()}年起大运），童限参照月柱`;
+    } else if (daYunList.length > 1) {
+      const lastDy = daYunList[daYunList.length - 1];
+      activeDaYun = lastDy.getGanZhi();
+      yunDesc = `大运 ${activeDaYun}（延伸参考）`;
+    }
+
+    const lnSolar = Solar.fromYmd(targetYear, 6, 15);
+    const liuNian = lnSolar.getLunar().getEightChar().getYear();
+
+    document.getElementById('mYear').value = pYear;
+    document.getElementById('mMonth').value = pMonth;
+    document.getElementById('mDay').value = pDay;
+    document.getElementById('mHour').value = pHour;
+    document.getElementById('mDaYun').value = activeDaYun;
+    document.getElementById('mLiuNian').value = liuNian;
+
+    analyzeAndRender({
+      pillars: [
+        { key: 'year', name: '年柱（祖上/根基）', gz: pYear },
+        { key: 'month', name: '月柱（事业/父母）', gz: pMonth },
+        { key: 'day', name: '日柱（自身/配偶）', gz: pDay },
+        { key: 'hour', name: '时柱（子女/晚辈）', gz: pHour }
+      ],
+      daYun: activeDaYun,
+      liuNian: liuNian,
+      targetYear: targetYear,
+      yunDesc: yunDesc,
+      lunarInfo: `农历 ${lunar.getYearInChinese()}年${lunar.getMonthInChinese()}月${lunar.getDayInChinese()} · 生肖${SHENGXIAO[pYear[1]]}`
+    });
+  } catch (e) {
+    errEl.textContent = '日期解析出错，请检查输入是否合法：' + e.message;
+  }
+}
+
+function runManualAnalyze() {
+  const errEl = document.getElementById('errorBox');
+  errEl.textContent = '';
+
+  const pYear = document.getElementById('mYear').value.trim();
+  const pMonth = document.getElementById('mMonth').value.trim();
+  const pDay = document.getElementById('mDay').value.trim();
+  const pHour = document.getElementById('mHour').value.trim();
+  const daYun = document.getElementById('mDaYun').value.trim();
+  let liuNian = document.getElementById('mLiuNian').value.trim();
+  const targetYear = parseInt(document.getElementById('targetYear').value, 10) || 2026;
+
+  if (!liuNian) liuNian = getYearGanZhiFallback(targetYear);
+
+  if (!isValidGanZhi(pYear) || !isValidGanZhi(pMonth) || !isValidGanZhi(pDay) || !isValidGanZhi(liuNian)) {
+    errEl.textContent = '请确保年柱、月柱、日柱、流年均为合法的2字干支（如“丙午”）。';
+    return;
+  }
+  if (pHour && !isValidGanZhi(pHour)) {
+    errEl.textContent = '时柱干支格式不正确（若未知请留空）。';
+    return;
+  }
+  if (daYun && !isValidGanZhi(daYun)) {
+    errEl.textContent = '大运干支格式不正确（若未起运请留空）。';
+    return;
+  }
+
+  analyzeAndRender({
+    pillars: [
+      { key: 'year', name: '年柱（祖上/根基）', gz: pYear },
+      { key: 'month', name: '月柱（事业/父母）', gz: pMonth },
+      { key: 'day', name: '日柱（自身/配偶）', gz: pDay },
+      { key: 'hour', name: '时柱（子女/晚辈）', gz: pHour }
+    ],
+    daYun: daYun,
+    liuNian: liuNian,
+    targetYear: targetYear,
+    yunDesc: daYun ? `手动指定大运 ${daYun}` : '未指定大运',
+    lunarInfo: `手动排盘模式 · 生肖${SHENGXIAO[pYear[1]]}`
+  });
+}
+
+// ================= 太岁深度判断引擎 =================
+function colorGz(gz) {
+  if (!gz) return '<span style="color:#bbb">--</span>';
+  const g = gz[0], z = gz[1];
+  return `<span class="wx-${GAN_WX[g]}">${g}</span><span class="wx-${ZHI_WX[z]}">${z}</span>`;
+}
+
+function analyzeAndRender(data) {
+  const { pillars, daYun, liuNian, targetYear, yunDesc, lunarInfo } = data;
+  const favs = getSelectedFavorables();
+  const dmGan = pillars[2].gz[0];
+  const lnG = liuNian[0], lnZ = liuNian[1];
+  const dyG = daYun ? daYun[0] : '', dyZ = daYun ? daYun[1] : '';
+
+  // 1. 渲染命盘区
+  document.getElementById('resultArea').style.display = 'block';
+  document.getElementById('yunMeta').textContent = `${lunarInfo} | ${yunDesc}`;
+  document.getElementById('reportYearBadge').textContent = `${targetYear} ${liuNian}太岁（属${SHENGXIAO[lnZ]}）`;
+
+  const chartHtml = [];
+  pillars.forEach(p => {
+    const isDay = p.key === 'day';
+    let sub = '';
+    if (p.gz) {
+      const gSS = isDay ? '日主(日元)' : getShiShen(dmGan, p.gz[0]);
+      const zSS = getShiShen(dmGan, ZHI_MAIN_GAN[p.gz[1]]);
+      sub = `${gSS} / ${zSS}`;
+    } else {
+      sub = '时辰未知';
+    }
+    chartHtml.push(`
+      <div class="pillar-box ${isDay ? 'highlight-day' : ''}">
+        <div class="pillar-label">${p.name.split('（')[0]}</div>
+        <div class="pillar-gz">${colorGz(p.gz)}</div>
+        <div class="pillar-sub">${sub}</div>
+      </div>
+    `);
+  });
+
+  const dySub = daYun ? `${getShiShen(dmGan, dyG)} / ${getShiShen(dmGan, ZHI_MAIN_GAN[dyZ])}` : '未起运/未填';
+  chartHtml.push(`
+    <div class="pillar-box highlight-dy">
+      <div class="pillar-label">当前大运</div>
+      <div class="pillar-gz">${colorGz(daYun)}</div>
+      <div class="pillar-sub">${dySub}</div>
+    </div>
+  `);
+
+  const lnSub = `${getShiShen(dmGan, lnG)} / ${getShiShen(dmGan, ZHI_MAIN_GAN[lnZ])}`;
+  chartHtml.push(`
+    <div class="pillar-box highlight-ln">
+      <div class="pillar-label">${targetYear}流年太岁</div>
+      <div class="pillar-gz">${colorGz(liuNian)}</div>
+      <div class="pillar-sub">${lnSub}</div>
+    </div>
+  `);
+
+  document.getElementById('chartRow').innerHTML = chartHtml.join('');
+
+  let riskScore = 0;
+
+  // --- 一、传统生肖犯太岁（年支 vs 流年支） ---
+  const yearZhi = pillars[0].gz[1];
+  const folkHits = [];
+  if (yearZhi === lnZ) {
+    folkHits.push({ type: '值太岁（本命年）', desc: `年支与流年同为「${lnZ}」，属相本命年，易有自我纠结、环境转换或心态起伏。` });
+    riskScore += 2;
+  }
+  if (inPair(LIU_CHONG, yearZhi, lnZ)) {
+    folkHits.push({ type: '冲太岁', desc: `年支「${yearZhi}」与流年「${lnZ}」六冲，传统意义上的“大耗/动荡”，主出行、工作、居住地或长辈关系易有变动。` });
+    riskScore += 3;
+  }
+  const xingYear = isZhiXing(yearZhi, lnZ);
+  if (xingYear) {
+    folkHits.push({ type: `刑太岁（${xingYear}）`, desc: `年支「${yearZhi}」与流年「${lnZ}」相刑，需注意人际口舌、合约细节、健康小恙或情绪内耗。` });
+    riskScore += 2;
+  }
+  if (inPair(LIU_HAI, yearZhi, lnZ)) {
+    folkHits.push({ type: '害太岁（穿太岁）', desc: `年支「${yearZhi}」与流年「${lnZ}」相害，容易遇到暗中掣肘、小人是非、好心办坏事或亲友疏离。` });
+    riskScore += 1.5;
+  }
+  if (inPair(LIU_PO, yearZhi, lnZ)) {
+    folkHits.push({ type: '破太岁', desc: `年支「${yearZhi}」与流年「${lnZ}」相破，主计划推进易生小波折、轻微破财或人际磨合成本增加。` });
+    riskScore += 1;
+  }
+  if (inPair(LIU_HE, yearZhi, lnZ)) {
+    folkHits.push({ type: '合太岁（六合）', level: 'good', desc: `年支「${yearZhi}」与流年「${lnZ}」六合，通常代表外部人缘助力、合作机会增加（具体吉凶仍需看是否合乎喜用神）。` });
+  }
+
+  // --- 二、原局四柱感应（独立判断，避免复合关系被吞） ---
+  const pillarFindings = [];
+  pillars.forEach(p => {
+    if (!p.gz) return;
+    const g = p.gz[0], z = p.gz[1];
+    const tags = [];
+    const notes = [];
+
+    const ganSame = (g === lnG);
+    const zhiSame = (z === lnZ);
+    const ganHe = isGanHe(g, lnG);
+    const ganKe = isGanKe(g, lnG);
+    const zhiChong = inPair(LIU_CHONG, z, lnZ);
+    const zhiHe = inPair(LIU_HE, z, lnZ);
+    const zhiXing = isZhiXing(z, lnZ);
+    const zhiHai = inPair(LIU_HAI, z, lnZ);
+    const zhiPo = inPair(LIU_PO, z, lnZ);
+
+    if (p.gz === liuNian) {
+      tags.push({ text: '岁柱伏吟', cls: 'tag-warn' });
+      notes.push(`干支与太岁完全相同，该宫位对应事务容易反复、停滞或迎来深刻重塑。`);
+      riskScore += p.key === 'day' ? 3 : 2;
+    } else if (zhiSame && p.key !== 'year') {
+      tags.push({ text: '地支伏吟（同支太岁）', cls: 'tag-mid' });
+      notes.push(`地支与太岁同为「${lnZ}」，引动${p.name}内部伏吟变动。`);
+      riskScore += p.key === 'day' ? 2 : 1;
+    }
+
+    if (ganKe && zhiChong) {
+      tags.push({ text: '天克地冲', cls: 'tag-warn' });
+      notes.push(`天干相克且地支六冲，冲击力极强！${p.key === 'day' ? '冲动夫妻宫与自身根基，最需注意感情婚姻、身体健康及重大决策。' : '该宫位易出现突发变故或重大转折。'}`);
+      riskScore += (p.key === 'day' || p.key === 'year') ? 4 : 3;
+    } else if (ganHe && zhiChong) {
+      tags.push({ text: '天合地冲', cls: 'tag-mid' });
+      notes.push(`表面相合但地支暗冲，常表现为“先合后分”或看似合作实则内部动荡。`);
+      riskScore += 2;
+    } else if (ganKe && zhiHe) {
+      tags.push({ text: '天克地合', cls: 'tag-mid' });
+      notes.push(`外在压力/制约与内在牵绊并存，容易在磨合中推进事务。`);
+      riskScore += 1;
+    } else {
+      if (zhiChong) {
+        tags.push({ text: '地支六冲', cls: 'tag-warn' });
+        notes.push(`太岁冲动${p.name}，主变动、奔波或冲开原有格局。`);
+        riskScore += p.key === 'day' ? 2.5 : (p.key === 'year' ? 0 : 1.5);
+      }
+      if (ganHe && zhiHe) {
+        tags.push({ text: '天地鸳鸯合', cls: 'tag-good' });
+        notes.push(`干支双合太岁，${p.key === 'day' ? '利婚恋情感升温、深度绑定与贵人合作' : '内外助力明显'}。`);
+      } else {
+        if (ganHe) {
+          tags.push({ text: '天干五合', cls: 'tag-good' });
+          notes.push(`天干与太岁相合，易有外在合作、名分或资源牵动。`);
+        }
+        if (zhiHe) {
+          tags.push({ text: '地支六合', cls: 'tag-good' });
+          notes.push(`太岁合入${p.name}，${p.key === 'day' ? '利感情桃花、合作签约或家庭凝聚' : '易得人脉/环境助力'}。`);
+        }
+      }
+      if (ganKe && !zhiChong && !zhiHe) {
+        tags.push({ text: '天干相克', cls: 'tag-mid' });
+        notes.push(`天干「${g}」与流年「${lnG}」相克，该宫位在表层事务、名声或决策上易有压力摩擦。`);
+      }
+      if (ganSame && !zhiSame) {
+        tags.push({ text: '天干比肩/同气', cls: 'tag-info' });
+        notes.push(`天干同为「${lnG}」，表层资源或同辈竞争感增强。`);
+      }
+    }
+
+    // 刑、害、破全部独立补充检查（年支已在一中列出，此处仅补充月日时，或提醒复合关系）
+    if (zhiXing && p.key !== 'year') {
+      tags.push({ text: `相刑（${zhiXing}）`, cls: 'tag-mid' });
+      notes.push(`地支相刑入${p.name}，留意对应领域的情绪纠结、劳累、手续摩擦或磕碰。`);
+      riskScore += 1.5;
+    }
+    if (zhiHai && p.key !== 'year') {
+      tags.push({ text: '地支相害（穿）', cls: 'tag-mid' });
+      notes.push(`太岁穿害${p.name}，防范内部沟通误会、暗中损耗或期待落空。`);
+      riskScore += 1;
+    }
+    if (zhiPo && p.key !== 'year') {
+      tags.push({ text: '地支相破', cls: 'tag-mid' });
+      notes.push(`太岁相破入${p.name}，主细节磨合较多、计划略有小损。`);
+      riskScore += 0.5;
+    }
+
+    if (tags.length > 0) {
+      pillarFindings.push({ pillar: p.name, gz: p.gz, tags, notes });
+    }
+  });
+
+  // --- 三A、大运 vs 流年太岁 直接交锋（大运犯太岁） ---
+  const dyLnFindings = [];
+  if (daYun) {
+    const dyGanSame = (dyG === lnG);
+    const dyZhiSame = (dyZ === lnZ);
+    const dyGanHe = isGanHe(dyG, lnG);
+    const dyGanKe = isGanKe(dyG, lnG);
+    const dyZhiChong = inPair(LIU_CHONG, dyZ, lnZ);
+    const dyZhiHe = inPair(LIU_HE, dyZ, lnZ);
+    const dyZhiXing = isZhiXing(dyZ, lnZ);
+    const dyZhiHai = inPair(LIU_HAI, dyZ, lnZ);
+    const dyZhiPo = inPair(LIU_PO, dyZ, lnZ);
+
+    // 1. 岁运并临 / 同支伏吟 / 天干同气
+    if (daYun === liuNian) {
+      dyLnFindings.push({
+        tag: '岁运并临（大运值太岁）', cls: 'tag-warn',
+        text: `流年「${liuNian}」与大运「${daYun}」干支完全重叠！五行力量瞬间倍增，属于“大运值太岁”。若为喜用神则主大运发力、名利突进；若为忌神则主压力陡增、重大起伏，宜稳慎决策。`
+      });
+      riskScore += 3;
+    } else if (dyZhiSame) {
+      const label = dyGanKe ? '大运同值太岁（天克地比）' : (dyGanHe ? '大运同值太岁（天合地比）' : '大运同值太岁（地支伏吟）');
+      dyLnFindings.push({
+        tag: label, cls: dyGanKe ? 'tag-warn' : 'tag-mid',
+        text: `大运地支「${dyZ}」与流年太岁同支，构成“大运值太岁/地支伏吟”。${dyGanKe ? `且天干「${dyG}」「${lnG}」相克，外在机遇虽似延续，但内部路线或人事主导权易有争夺与反复。` : '该十年大运的主题事务在流年容易出现重演、停顿或必须做一次阶段性调整。'}`
+      });
+      riskScore += dyGanKe ? 2.5 : 1.5;
+    } else if (dyGanSame) {
+      dyLnFindings.push({
+        tag: '岁运天干伏吟', cls: 'tag-info',
+        text: `大运与流年天干同为「${lnG}」，岁运表层气场共振，同辈/竞争者或同类事务明显增多。`
+      });
+    }
+
+    // 2. 岁运冲合组合
+    if (dyGanKe && dyZhiChong) {
+      dyLnFindings.push({
+        tag: '岁运天克地冲（反吟大运）', cls: 'tag-warn',
+        text: `流年「${liuNian}」与大运「${daYun}」天克地冲！这是大运犯太岁中烈度极高的组合，主十年大环境节奏在当年剧烈换挡，工作、行业、居住地或资金链易遇冲击，切忌盲目扩张。`
+      });
+      riskScore += 3.5;
+    } else if (dyGanHe && dyZhiChong) {
+      dyLnFindings.push({
+        tag: '岁运天合地冲', cls: 'tag-mid',
+        text: `流年与大运天干相合而地支六冲，外部往往看似有合作契机或体面变化，实则底层根基动荡，易“先顺后变”或边合作边内耗。`
+      });
+      riskScore += 2.5;
+    } else if (dyZhiChong) {
+      dyLnFindings.push({
+        tag: '岁运相冲（大运冲太岁）', cls: 'tag-warn',
+        text: `流年太岁「${lnZ}」与大运「${dyZ}」六冲，属于典型的大运犯太岁（冲大运）。主大运主导的事业环境、职业赛道或生活重心在当年发生明显迁移、奔波或拆解重组。`
+      });
+      riskScore += 2.5;
+    } else if (dyGanKe && dyZhiHe) {
+      dyLnFindings.push({
+        tag: '岁运天克地合', cls: 'tag-mid',
+        text: `流年与大运天干相克、地支相合，往往是在外部规则约束、压力或竞争之下达成新的合作与妥协。`
+      });
+      riskScore += 1;
+    } else if (dyGanHe && dyZhiHe) {
+      dyLnFindings.push({
+        tag: '岁运鸳鸯合（天地双合）', cls: 'tag-good',
+        text: `流年「${liuNian}」与大运「${daYun}」干支双合，岁运高度契合，外部资源联动强，易有重要签约、成事或绑定关系。`
+      });
+    } else {
+      if (dyZhiHe) {
+        dyLnFindings.push({
+          tag: '岁运六合（大运合太岁）', cls: 'tag-good',
+          text: `流年支「${lnZ}」与大运支「${dyZ}」六合，大运与太岁气场协调，较易借助大环境平台获得合作助力。`
+        });
+      }
+      if (dyGanHe) {
+        dyLnFindings.push({
+          tag: '岁运天干五合', cls: 'tag-good',
+          text: `大运干「${dyG}」与太岁干「${lnG}」相合，易有表面名分、项目对接或规则层面的联结。`
+        });
+      }
+      if (dyGanKe && !dyZhiSame) {
+        dyLnFindings.push({
+          tag: '岁运天干相克', cls: 'tag-mid',
+          text: `大运干「${dyG}」与太岁干「${lnG}」相克，外界政策/市场风向或上级要求容易与当前大运节奏产生摩擦。`
+        });
+        riskScore += 0.5;
+      }
+    }
+
+    // 3. 独立检查：岁运相刑、相害、相破（不遗漏寅申、丑未、寅巳、申亥、巳申、辰午酉亥等）
+    if (dyZhiXing) {
+      dyLnFindings.push({
+        tag: `岁运相刑（大运${dyZhiXing}太岁）`, cls: 'tag-warn',
+        text: `大运支「${dyZ}」与流年太岁「${lnZ}」构成${dyZhiXing}！大运与太岁相刑同样属于“犯太岁”，容易在大运相关的事业、合作、健康或法规细节上出现纠葛、返工、劳损或心理压力。`
+      });
+      riskScore += 2;
+    }
+    if (dyZhiHai) {
+      dyLnFindings.push({
+        tag: '岁运相害（大运穿太岁）', cls: 'tag-warn',
+        text: `大运支「${dyZ}」与流年太岁「${lnZ}」相害（穿太岁），意味着外部平台虽看似运转，实则暗藏互相掣肘、贵人变损友、利益分配不均或计划被暗中破坏之象，防人之心不可无。`
+      });
+      riskScore += 1.5;
+    }
+    if (dyZhiPo) {
+      dyLnFindings.push({
+        tag: '岁运相破（大运破太岁）', cls: 'tag-mid',
+        text: `大运支「${dyZ}」与流年太岁「${lnZ}」相破，易因小细节疏忽导致原本大运推进的事务出现小破损、口舌或额外开销。`
+      });
+      riskScore += 1;
+    }
+  }
+
+  // --- 三B、原局 × 大运 × 流年 三方组合联动 ---
+  const comboFindings = [];
+
+  if (daYun) {
+    const chongedPillars = pillars.filter(p => p.gz && inPair(LIU_CHONG, p.gz[1], lnZ));
+    const dyChongedPillars = pillars.filter(p => p.gz && inPair(LIU_CHONG, p.gz[1], dyZ));
+
+    // 1. 岁运并冲原局（二冲一）
+    if (dyZ === lnZ && chongedPillars.length > 0) {
+      const names = chongedPillars.map(p => `${p.name.split('（')[0]}[${p.gz}]`).join('、');
+      comboFindings.push({
+        tag: '岁运并冲原局（二冲一）', cls: 'tag-warn',
+        text: `大运「${dyZ}」与太岁「${lnZ}」同气叠力，共同冲击原局 ${names}！双倍冲力直击命局，该宫位对应人事物极易发生重大变革、动迁或剧烈波动。`
+      });
+      riskScore += 2.5;
+    }
+
+    // 2. 太岁冲原局+大运重叠之支（一冲二）
+    const dyRepeatPillars = pillars.filter(p => p.gz && p.gz[1] === dyZ && inPair(LIU_CHONG, dyZ, lnZ));
+    if (dyRepeatPillars.length > 0) {
+      const names = dyRepeatPillars.map(p => `${p.name.split('（')[0]}[${p.gz}]`).join('、');
+      comboFindings.push({
+        tag: '太岁一冲二（岁冲运与命）', cls: 'tag-warn',
+        text: `大运「${dyZ}」本就伏吟原局 ${names}，流年太岁「${lnZ}」同时冲克两者，牵一发动全身，属于冲力加倍之象。`
+      });
+      riskScore += 2;
+    }
+
+    // 3. 大运合解太岁冲原局（贪合忘冲）
+    if (chongedPillars.length > 0 && inPair(LIU_HE, dyZ, lnZ)) {
+      const names = chongedPillars.map(p => `${p.name.split('（')[0]}[${p.gz}]`).join('、');
+      comboFindings.push({
+        tag: '大运合解太岁（贪合忘冲）', cls: 'tag-good',
+        text: `原局 ${names} 虽受流年太岁「${lnZ}」冲动，但大运「${dyZ}」正好六合太岁！大运能拉住太岁一部分冲力，往往呈现“有惊无险”或“以合作/外缘化解冲突”之象。`
+      });
+      riskScore = Math.max(0, riskScore - 1.5);
+    }
+
+    // 4. 太岁合解大运冲原局
+    if (dyChongedPillars.length > 0 && inPair(LIU_HE, dyZ, lnZ)) {
+      const names = dyChongedPillars.map(p => `${p.name.split('（')[0]}[${p.gz}]`).join('、');
+      comboFindings.push({
+        tag: '太岁合解大运之冲', cls: 'tag-good',
+        text: `当前大运「${dyZ}」本在冲克原局 ${names}，流年太岁「${lnZ}」正好六合大运「${dyZ}」，当年反而在该冲突领域出现阶段性缓和或转机。`
+      });
+    }
+  }
+
+  // 构建三方地支来源索引，用于精准展示三刑/三合/三会来源
+  const zhiSources = [];
+  pillars.forEach(p => {
+    if (p.gz) zhiSources.push({ label: p.name.split('（')[0], z: p.gz[1] });
+  });
+  if (dyZ) zhiSources.push({ label: '大运', z: dyZ });
+  zhiSources.push({ label: '流年', z: lnZ });
+
+  const allZhiSet = new Set(zhiSources.map(item => item.z));
+
+  function formatGroupSources(targetZhis) {
+    return targetZhis.map(tz => {
+      const owners = zhiSources.filter(s => s.z === tz).map(s => s.label);
+      return `${tz}(${owners.join('+')})`;
+    }).join(' · ');
+  }
+
+  SAN_XING_GROUPS.forEach(grp => {
+    if (grp.zhis.includes(lnZ) && grp.zhis.every(z => allZhiSet.has(z))) {
+      comboFindings.push({
+        tag: `三刑凑齐：${grp.name}`, cls: 'tag-warn',
+        text: `集齐三刑全势【${formatGroupSources(grp.zhis)}】！流年太岁「${lnZ}」正是引动机关，该年极易出现合约纠纷、财务纠葛、手术磕碰或剧烈人际摩擦，务必合规守法、谨言慎行、定期体检。`
+      });
+      riskScore += 3;
+    }
+  });
+
+  SAN_HE.forEach(grp => {
+    if (grp.zhis.includes(lnZ) && grp.zhis.every(z => allZhiSet.has(z))) {
+      comboFindings.push({
+        tag: `引动三合：${grp.name}`, cls: 'tag-info',
+        text: `三方凑齐【${formatGroupSources(grp.zhis)}】，${grp.wx}气聚合成局。${favs.length ? (favs.includes(grp.wx) ? `喜用神「${grp.wx}」成局大旺，主贵人汇聚、事业成势！` : `注意「${grp.wx}」非所选喜用神，能量过旺易生压力或失衡。`) : '若该五行为你命局喜用则大吉成事，为忌则防过犹不及。'}`
+      });
+    }
+  });
+
+  SAN_HUI.forEach(grp => {
+    if (grp.zhis.includes(lnZ) && grp.zhis.every(z => allZhiSet.has(z))) {
+      comboFindings.push({
+        tag: `引动三会：${grp.name}`, cls: 'tag-info',
+        text: `三方集齐【${formatGroupSources(grp.zhis)}】，形成极强的单边${grp.wx}气场，流年事情往往推进迅猛、声势浩大。`
+      });
+    }
+  });
+
+  // --- 四、喜用神与十神辩证分析 ---
+  const lnGWx = GAN_WX[lnG], lnZWx = ZHI_WX[lnZ];
+  const lnGSS = getShiShen(dmGan, lnG);
+  const lnZSS = getShiShen(dmGan, ZHI_MAIN_GAN[lnZ]);
+
+  let favSummary = '';
+  let favTone = 'neutral';
+  if (favs.length > 0) {
+    const gFav = favs.includes(lnGWx);
+    const zFav = favs.includes(lnZWx);
+    if (gFav && zFav) {
+      favTone = 'good';
+      favSummary = `流年干支「${liuNian}」（${lnGWx}${lnZWx}）<strong>双双为你的喜用神</strong>！即使盘面存在冲克或“犯太岁”，也多属于“动中得利、冲开困局、越折腾越有收获”，不必过度恐慌。`;
+    } else if (!gFav && !zFav) {
+      favTone = 'bad';
+      favSummary = `流年干支「${liuNian}」（${lnGWx}${lnZWx}）<strong>均非你的喜用神（偏忌神年份）</strong>。若同时触发原局或大运犯太岁，该年务必要保守行事：不搞高风险投资、不轻易借贷担保、多关注身心健康与人际分寸。`;
+    } else {
+      favTone = 'mixed';
+      favSummary = `流年「${liuNian}」喜忌参半（天干${lnGWx}${gFav ? '为喜用' : '非喜用'}，地支${lnZWx}${zFav ? '为喜用' : '非喜用'}），通常呈现“过程有波折，但关键节点能稳住”或“上下半年体感分化”。`;
+    }
+  } else {
+    favSummary = `你尚未勾选日主喜用神。当前流年太岁天干为日主之<strong>【${lnGSS}】</strong>，地支本气为<strong>【${lnZSS}】</strong>。一般而言，“犯太岁”只代表<strong>变化烈度大</strong>，究竟是升迁乔迁之喜还是破耗烦忧，取决于「${lnGWx}${lnZWx}」对你原局五行的补救作用。`;
+  }
+
+  let bannerCls = 'summary-banner';
+  let headline = '';
+  if (riskScore >= 5) {
+    bannerCls += ' level-high';
+    headline = `重点关注：${targetYear}（${liuNian}）岁运激荡强烈（波动指数 ${riskScore.toFixed(1)}）`;
+  } else if (riskScore >= 2) {
+    headline = `中度波动：${targetYear}（${liuNian}）存在太岁感应（波动指数 ${riskScore.toFixed(1)}），宜主动求稳应变`;
+  } else {
+    bannerCls += ' level-calm';
+    headline = `整体平稳：${targetYear}（${liuNian}）未见剧烈犯太岁冲克`;
+  }
+
+  if (favTone === 'good' && riskScore >= 2) {
+    headline += '（但太岁为喜用神，多主正向突破）';
+  }
+
+  let html = `
+    <div class="${bannerCls}">
+      <div class="summary-title">${headline}</div>
+      <div style="font-size:14px;">${favSummary}</div>
+    </div>
+  `;
+
+  html += `<div class="report-section-h">一、传统生肖太岁（流年「${lnZ}」 vs 年支「${yearZhi}·属${SHENGXIAO[yearZhi]}」）</div>`;
+  html += `<ul class="report-list">`;
+  if (folkHits.length === 0) {
+    html += `<li><span class="tag tag-good">无生肖犯太岁</span> 生肖「${SHENGXIAO[yearZhi]}」在${targetYear}年与太岁无值、冲、刑、害、破关系，民间传统意义上不犯太岁。</li>`;
+  } else {
+    folkHits.forEach(h => {
+      const cls = h.level === 'good' ? 'tag-good' : 'tag-warn';
+      html += `<li><span class="tag ${cls}">${h.type}</span> ${h.desc}</li>`;
+    });
+  }
+  html += `</ul>`;
+
+  html += `<div class="report-section-h">二、八字原局四柱感应（流年太岁 vs 原局年/月/日/时柱）</div>`;
+  html += `<ul class="report-list">`;
+  if (pillarFindings.length === 0) {
+    html += `<li><span class="tag tag-good">四柱平和</span> 流年太岁与原局年、月、日、时柱均无明显冲、刑、害、破、伏吟，原局基本盘稳固。</li>`;
+  } else {
+    pillarFindings.forEach(pf => {
+      const tagsHtml = pf.tags.map(t => `<span class="tag ${t.cls}">${t.text}</span>`).join('');
+      html += `<li><div><strong>${pf.pillar} [${pf.gz}]</strong>：${tagsHtml}</div><div style="color:var(--muted); margin-top:4px; font-size:13px;">${pf.notes.join(' ')}</div></li>`;
+    });
+  }
+  html += `</ul>`;
+
+  html += `<div class="report-section-h">三、大运犯太岁与岁运直接关系（大运${daYun ? '「'+daYun+'」' : ''} vs 流年「${liuNian}」）</div>`;
+  html += `<ul class="report-list">`;
+  if (!daYun) {
+    html += `<li><span class="tag tag-info">未起运/未填大运</span> 当前未填入大运干支，暂不判定大运与流年的直接关系。</li>`;
+  } else if (dyLnFindings.length === 0) {
+    html += `<li><span class="tag tag-good">岁运平稳</span> 当前大运「${daYun}」与流年太岁「${liuNian}」无值、冲、刑、害、破或天干克战，十年大运与流年气场平和。</li>`;
+  } else {
+    dyLnFindings.forEach(item => {
+      html += `<li><span class="tag ${item.cls}">${item.tag}</span> ${item.text}</li>`;
+    });
+  }
+  html += `</ul>`;
+
+  html += `<div class="report-section-h">四、原局 × 大运 × 流年 三方组合联动</div>`;
+  html += `<ul class="report-list">`;
+  if (comboFindings.length === 0) {
+    html += `<li><span class="tag tag-info">无特殊三方合刑局</span> 原局、大运与流年未凑齐三刑、三合、三会，也未触发二冲一或合解之局。</li>`;
+  } else {
+    comboFindings.forEach(cf => {
+      html += `<li><span class="tag ${cf.cls}">${cf.tag}</span> ${cf.text}</li>`;
+    });
+  }
+  html += `</ul>`;
+
+  html += `<div class="report-section-h">五、流年应对建议（实用参考）</div>`;
+  html += `<ul class="report-list">`;
+  if (riskScore >= 2) {
+    html += `
+      <li><strong>1. 顺应“动象”主动求变：</strong>无论是原局还是大运出现值、冲、刑、害太岁，本质都是“气场剧烈变化”。与其被动等待变动，不如主动规划——如整理家居/搬迁、主动体检洗牙、进修考证、调整工作节奏。</li>
+      <li><strong>2. 重大决策留足安全垫：</strong>遇到天克地冲、岁运交锋（冲/刑/害）或三刑凑齐之年，避免孤注一掷（如高杠杆投资、盲目担保、仓促合伙），重大合同仔细核对条款。</li>
+      <li><strong>3. 情绪管理与人际降噪：</strong>刑、害、破太岁年份易生口舌、误会与内耗，遇事慢半拍、少卷入无谓争执，重要事情多留书面确认。</li>
+    `;
+  } else {
+    html += `
+      <li><strong>稳步推进、借势蓄力：</strong>当前原局与大运均未见剧烈犯太岁冲克，适合按既定计划推进学业、工作与生活目标；可结合流年十神「${lnGSS}/${lnZSS}」把握对应领域机会。</li>
+    `;
+  }
+  html += `</ul>`;
+
+  document.getElementById('reportBody').innerHTML = html;
+}
+</script>
+</body>
+</html>
